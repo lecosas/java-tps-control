@@ -6,7 +6,7 @@ import io.github.bucket4j.Bucket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,28 +14,31 @@ import java.util.List;
 public class CommentAdapter implements CommentPort {
 
     private static final Logger logger = LoggerFactory.getLogger(CommentAdapter.class);
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final Bucket rateLimitBucket;
 
-    public CommentAdapter(RestTemplate restTemplate, Bucket rateLimitBucket) {
-        this.restTemplate = restTemplate;
+    public CommentAdapter(RestClient restClient, Bucket rateLimitBucket) {
+        this.restClient = restClient;
         this.rateLimitBucket = rateLimitBucket;
     }
 
     @Override
     public List<Comment> getCommentsByPostId(int postId) {
-        logger.debug("Attempting to get comments for post ID: {} from JSONPlaceholder API", postId);
-        logger.debug("Waiting for rate limit bucket to allow request...");
+        logger.info("Attempting to get comments for post ID: {} from JSONPlaceholder API", postId);
+        logger.info("Waiting for rate limit bucket to allow request...");
 
         try {
             rateLimitBucket.asBlocking().consume(1);
-            logger.debug("Rate limit approved! Sending request to JSONPlaceholder API for comments of post ID: {}", postId);
+            logger.info("Rate limit approved! Sending request to JSONPlaceholder API for comments of post ID: {}", postId);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Rate limit interrupted", e);
         }
-        Comment[] comments = restTemplate.getForObject("https://jsonplaceholder.typicode.com/posts/" + postId + "/comments", Comment[].class);
-        logger.debug("Successfully received {} comments for post ID: {} from JSONPlaceholder API", comments != null ? comments.length : 0, postId);
+        Comment[] comments = restClient.get()
+                .uri("https://jsonplaceholder.typicode.com/posts/" + postId + "/comments")
+                .retrieve()
+                .body(Comment[].class);
+        logger.info("Successfully received {} comments for post ID: {} from JSONPlaceholder API", comments != null ? comments.length : 0, postId);
         return Arrays.asList(comments);
     }
 
@@ -50,7 +53,10 @@ public class CommentAdapter implements CommentPort {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Rate limit interrupted", e);
         }
-        Comment comment = restTemplate.getForObject("https://jsonplaceholder.typicode.com/comments/" + id, Comment.class);
+        Comment comment = restClient.get()
+                .uri("https://jsonplaceholder.typicode.com/comments/" + id)
+                .retrieve()
+                .body(Comment.class);
         logger.debug("Successfully received comment ID: {} from JSONPlaceholder API", id);
         return comment;
     }

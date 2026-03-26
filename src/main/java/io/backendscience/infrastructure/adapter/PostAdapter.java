@@ -6,7 +6,7 @@ import io.github.bucket4j.Bucket;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,27 +14,30 @@ import java.util.List;
 public class PostAdapter implements PostPort {
 
     private static final Logger logger = LoggerFactory.getLogger(PostAdapter.class);
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final Bucket rateLimitBucket;
 
-    public PostAdapter(RestTemplate restTemplate, Bucket rateLimitBucket) {
-        this.restTemplate = restTemplate;
+    public PostAdapter(RestClient restClient, Bucket rateLimitBucket) {
+        this.restClient = restClient;
         this.rateLimitBucket = rateLimitBucket;
     }
 
     @Override
     public List<Post> getAllPosts() {
-        logger.debug("Attempting to get all posts from JSONPlaceholder API");
-        logger.debug("Waiting for rate limit bucket to allow request...");
+        logger.info("Attempting to get all posts from JSONPlaceholder API");
+        logger.info("Waiting for rate limit bucket to allow request...");
         try {
             rateLimitBucket.asBlocking().consume(1);
-            logger.debug("Rate limit approved! Sending request to JSONPlaceholder API");
+            logger.info("Rate limit approved! Sending request to JSONPlaceholder API");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Rate limit interrupted", e);
         }
-        Post[] posts = restTemplate.getForObject("https://jsonplaceholder.typicode.com/posts", Post[].class);
-        logger.debug("Successfully received {} posts from JSONPlaceholder API", posts != null ? posts.length : 0);
+        Post[] posts = restClient.get()
+                .uri("https://jsonplaceholder.typicode.com/posts")
+                .retrieve()
+                .body(Post[].class);
+        logger.info("Successfully received {} posts from JSONPlaceholder API", posts != null ? posts.length : 0);
         return Arrays.asList(posts);
     }
 
@@ -49,7 +52,10 @@ public class PostAdapter implements PostPort {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Rate limit interrupted", e);
         }
-        Post post = restTemplate.getForObject("https://jsonplaceholder.typicode.com/posts/" + id, Post.class);
+        Post post = restClient.get()
+                .uri("https://jsonplaceholder.typicode.com/posts/" + id)
+                .retrieve()
+                .body(Post.class);
         logger.debug("Successfully received post ID: {} from JSONPlaceholder API", id);
         return post;
     }
