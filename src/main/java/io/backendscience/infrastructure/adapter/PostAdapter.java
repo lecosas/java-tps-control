@@ -26,7 +26,7 @@ public class PostAdapter implements PostPort {
     public List<Post> getAllPosts() {
         logger.info("Attempting to get all posts from JSONPlaceholder API");
         if (rateLimitBucket.getAvailableTokens() < 1) {
-            logger.warn("Rate limit reached!!!!!!!! No tokens available, waiting for bucket refill...");
+            logger.warn("Rate limit reached!!!!!!! No tokens available, waiting for bucket refill..." + rateLimitBucket.getAvailableTokens()) ;
         }
         logger.info("Waiting for rate limit bucket to allow request...");
         try {
