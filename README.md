@@ -46,7 +46,7 @@ The external API response is received and processed.
 
 ## Rate Limiting Details
 
-**Configuration**: `src/main/resources/application.properties`
+**Configuration**: `src/main/resources/application.yaml`
 - **Bucket Capacity**: 3 tokens
 - **Refill Rate**: 3 tokens per second
 - **Behavior**: Blocking - requests wait if bucket is empty
@@ -58,9 +58,12 @@ The external API response is received and processed.
 
 ## Virtual Threads
 
-**Enabled via**:
-```properties
-spring.threads.virtual.enabled=true
+**Enabled via** `application.yaml`:
+```yaml
+spring:
+  threads:
+    virtual:
+      enabled: true
 ```
 
 Benefits:
@@ -114,16 +117,26 @@ Makes 10 concurrent requests using Virtual Threads.
 
 ## Logging Configuration
 
-**File**: `src/main/resources/application.properties`
+The application uses **Logback** for comprehensive logging configuration.
 
-```properties
-# Logging level
-logging.level.io.backendscience=DEBUG  # Debug level for our classes
-logging.level.root=INFO                # Info level for others
+**Main Configuration Files**:
+- `src/main/resources/application.yaml` - Application properties
+- `src/main/resources/logback-spring.xml` - Logback configuration
 
-# Log pattern with timestamp and thread name
-logging.pattern.console=%d{yyyy-MM-dd HH:mm:ss} - %msg%n
-```
+**Features**:
+- **Console Appender**: Real-time logs to console with pattern `yyyy-MM-dd HH:mm:ss - message`
+- **File Appender**: Rolling file logs in `logs/spring.log` with detailed patterns
+- **Async Appenders**: Non-blocking async logging for better performance
+- **Spring Profiles**: Different configurations for `dev` and `prod` environments
+- **Log Levels**:
+  - `io.backendscience`: DEBUG (application package)
+  - `org.springframework`: INFO
+  - Root: INFO (or DEBUG in dev profile)
+
+**Log Rotation Policy**:
+- Maximum file size: 10MB
+- History retention: 30 days
+- Total size cap: 1GB
 
 ## Architecture Layers
 
@@ -198,3 +211,38 @@ The time between "Waiting..." and "Rate limit approved!" indicates throttling.
 
 This clearly shows the flow: attempt → waiting → approved → success, with timing information.
 
+## Logback Configuration Details
+
+The `logback-spring.xml` provides advanced logging capabilities:
+
+### Appenders
+1. **CONSOLE**: Sends logs to standard output
+   - Pattern: `yyyy-MM-dd HH:mm:ss - message`
+   
+2. **FILE**: Writes logs to `logs/spring.log`
+   - Pattern: `yyyy-MM-dd HH:mm:ss [thread] LEVEL logger - message`
+   - Rolling policy: Max 10MB per file, 30-day retention
+
+3. **ASYNC_CONSOLE** & **ASYNC_FILE**: Non-blocking async versions
+   - Queue size: 512 messages
+   - Better performance under high load
+
+### Loggers
+```xml
+<logger name="io.backendscience" level="DEBUG"/>          <!-- App logs at DEBUG -->
+<logger name="org.springframework" level="INFO"/>         <!-- Spring logs at INFO -->
+<logger name="org.springframework.boot.actuate" level="WARN"/> <!-- Actuator at WARN -->
+```
+
+### Spring Profiles
+- **dev**: All logs at DEBUG level (verbose)
+- **prod**: Root level at WARN (minimal)
+
+Run with profile:
+```bash
+mvn spring-boot:run -Dspring.profiles.active=prod
+```
+
+### Log Files Location
+- Default: `${LOG_PATH:-${LOG_TEMP:-/tmp}/}spring.log`
+- Override: Set `LOG_PATH` environment variable

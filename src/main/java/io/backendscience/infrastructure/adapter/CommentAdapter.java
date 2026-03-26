@@ -26,6 +26,7 @@ public class CommentAdapter implements CommentPort {
     public List<Comment> getCommentsByPostId(int postId) {
         logger.debug("Attempting to get comments for post ID: {} from JSONPlaceholder API", postId);
         logger.debug("Waiting for rate limit bucket to allow request...");
+
         try {
             rateLimitBucket.asBlocking().consume(1);
             logger.debug("Rate limit approved! Sending request to JSONPlaceholder API for comments of post ID: {}", postId);
