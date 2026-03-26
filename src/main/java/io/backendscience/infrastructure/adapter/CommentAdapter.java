@@ -25,6 +25,9 @@ public class CommentAdapter implements CommentPort {
     @Override
     public List<Comment> getCommentsByPostId(int postId) {
         logger.info("Attempting to get comments for post ID: {} from JSONPlaceholder API", postId);
+        if (rateLimitBucket.getAvailableTokens() < 1) {
+            logger.warn("Rate limit reached!!!!!!! No tokens available, waiting for bucket refill..." + rateLimitBucket.getAvailableTokens()) ;
+        }
         logger.info("Waiting for rate limit bucket to allow request...");
 
         try {
@@ -45,6 +48,9 @@ public class CommentAdapter implements CommentPort {
     @Override
     public Comment getCommentById(int id) {
         logger.debug("Attempting to get comment with ID: {} from JSONPlaceholder API", id);
+        if (rateLimitBucket.getAvailableTokens() < 1) {
+            logger.warn("Rate limit reached! No tokens available, waiting for bucket refill...");
+        }
         logger.debug("Waiting for rate limit bucket to allow request...");
         try {
             rateLimitBucket.asBlocking().consume(1);
